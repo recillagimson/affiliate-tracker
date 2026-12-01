@@ -764,3 +764,16 @@ export function pendingTabCounts(split: { ready: unknown[]; countingDown: unknow
     label: `${ready} ready to request, ${waiting} not yet ${PAYOUT_DAYS} days old`,
   };
 }
+
+/** What create_monthly_payout puts after the admin's name in requested_by. */
+const MONTHLY_MARK = ' (monthly payout)';
+
+/**
+ * The day a payment cannot come before, or '' when there is none.
+ *
+ * A monthly payout was never asked for: its requested_at is only when payroll
+ * typed it in, often days after the money went, so it limits nothing.
+ */
+export function paymentFloor(request: { requestedAt: string; requestedBy: string }): string {
+  return request.requestedBy.endsWith(MONTHLY_MARK) ? '' : request.requestedAt;
+}

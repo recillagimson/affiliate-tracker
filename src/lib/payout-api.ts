@@ -403,7 +403,8 @@ function toCents(value: number): number {
  * A payment is something that happened. Recording one for next Tuesday would
  * put a date on somebody's payslip that no money matches. And it cannot be
  * for a request that had not been made yet, which is the only way a day
- * before the request can be typed: it is a payment for something else.
+ * before the request can be typed: it is a payment for something else. A
+ * blank `requestedAt` means nothing was asked for (see paymentFloor).
  */
 export function readPayment(
   body: Record<string, unknown>,

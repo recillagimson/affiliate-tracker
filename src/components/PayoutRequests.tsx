@@ -22,6 +22,7 @@ import {
   groupRequests,
   matchesRequestFilter,
   mismatchNote,
+  paymentFloor,
   noRequestsText,
   paymentMessage,
   receiptMessage,
@@ -590,11 +591,12 @@ export function PaymentFields({
         <label className="block">
           <span className="field-label">Day it was sent</span>
           {/* Not before the request was made, which the route refuses too:
-              a payment cannot answer a request nobody had made yet. */}
+              a payment cannot answer a request nobody had made yet. A
+              monthly payout was never requested, so it has no minimum. */}
           <input
             className="field mt-1.5"
             type="date"
-            min={dayOf(row.requestedAt) || undefined}
+            min={dayOf(paymentFloor(row)) || undefined}
             max={today}
             value={draft.paidOn}
             onChange={(event) => setDraft({ ...draft, paidOn: event.target.value })}

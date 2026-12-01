@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireApiAdmin } from '@/lib/api-auth';
 import { dayOf } from '@/lib/payout';
+import { paymentFloor } from '@/lib/payout-admin';
 import {
   asBody,
   cancelledRefusal,
@@ -97,7 +98,7 @@ export async function POST(request: Request) {
     }
 
     if (action === 'pay') {
-      const payment = readPayment(body, dayOf(new Date().toISOString()), found.requestedAt);
+      const payment = readPayment(body, dayOf(new Date().toISOString()), paymentFloor(found));
       if (!payment.ok) return refuse(payment.refusal);
       const matched = await recordPayment(id.id, { ...payment.payment, by });
       return matched ? NextResponse.json({ ok: true }) : refuse(cancelledRefusal(action));

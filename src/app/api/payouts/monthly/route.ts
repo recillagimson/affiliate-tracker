@@ -84,7 +84,8 @@ export async function POST(request: Request) {
     if (!result.ok) return refuse({ status: 422, error: result.reason.replace('not yours', "not this affiliate's") });
 
     const total = totalOf(result.items);
-    const payment = readPayment({ ...body, amount: total }, today, today);
+    // Nobody asked for a monthly payout, so no request day limits when it was sent.
+    const payment = readPayment({ ...body, amount: total }, today, '');
     if (!payment.ok) return refuse(payment.refusal);
 
     const requestId = await createMonthlyPayout({

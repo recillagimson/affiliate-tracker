@@ -7,9 +7,9 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { ConversionView } from '../src/lib/analytics';
-import { buildMonthly, describeMonthly, tabFrom } from '../src/lib/payout-admin';
+import { buildMonthly, describeMonthly, paymentFloor, tabFrom } from '../src/lib/payout-admin';
 import { validateRequestedIds } from '../src/lib/payout-request';
-import { payslipGate } from '../src/lib/payout-api';
+import { payslipGate, readPayment } from '../src/lib/payout-api';
 import { approvalHistory, describeHistory } from '../src/lib/payslip-view';
 import { payoutSentEmail } from '../src/lib/emails/payout-sent';
 
@@ -69,6 +69,23 @@ check('but an affiliate request would still wait 15 days', !validateRequestedIds
 check("somebody else's card cannot be paid", !validateRequestedIds(['3'], candidates, 'ana', TODAY, new Set(), { anyAge: true }).ok);
 check('a paid card cannot be paid again', !validateRequestedIds(['4'], candidates, 'ana', TODAY, new Set(['4']), { anyAge: true }).ok);
 check('the amounts come from the priced rows', young.ok && young.items[0]!.amount === 70);
+
+console.log('\n— the day it was sent —');
+{
+  const monthly = { requestedAt: '2026-12-01T18:00:00+00:00', requestedBy: 'payroll (monthly payout)' };
+  const asked = { ...monthly, requestedBy: 'sam' };
+  const on = (paidOn: string, floor: string) => readPayment({ amount: 795, paidOn }, '2026-12-01', floor);
+  check('a monthly payout can be dated before it was typed in', on('2026-11-30', '').ok);
+  check('and edited later with that day', on('2026-11-30', paymentFloor(monthly)).ok);
+  check('but never in the future', !on('2026-12-02', paymentFloor(monthly)).ok);
+  check('a request somebody made still limits its payment', !on('2026-11-30', paymentFloor(asked)).ok);
+  const route = readFileSync(join(process.cwd(), 'src', 'app', 'api', 'payouts', 'monthly', 'route.ts'), 'utf8');
+  check('the monthly route sets no request day', route.includes("readPayment({ ...body, amount: total }, today, '')"));
+  const edit = readFileSync(join(process.cwd(), 'src', 'app', 'api', 'payouts', 'route.ts'), 'utf8');
+  check('the edit route asks paymentFloor', edit.includes('paymentFloor(found)'));
+  const fn = readFileSync(join(process.cwd(), 'supabase', 'migrations', '20261003120000_monthly_payout.sql'), 'utf8');
+  check('the mark is the one the database writes', fn.includes("|| ' (monthly payout)'"));
+}
 
 console.log('\n— affiliates no longer request —');
 const SAM = { role: 'affiliate' as const, id: 'u1', usr: 'sam' };
